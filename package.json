@@ -1,16 +1,38 @@
 {
   "name": "@raindogs/contextmd",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Generate and sync CLAUDE.md and AGENTS.md for any repo — npx contextmd and your AI assistant finally knows your project",
-  "keywords": ["claude", "claude-code", "ai", "agents", "context", "cli", "cursor", "codex", "CLAUDE.md", "AGENTS.md"],
+  "keywords": [
+    "claude",
+    "claude-code",
+    "ai",
+    "agents",
+    "context",
+    "cli",
+    "cursor",
+    "codex",
+    "CLAUDE.md",
+    "AGENTS.md"
+  ],
   "license": "MIT",
   "author": "Walid <walidch@gmail.com>",
   "homepage": "https://github.com/walidch83/contextmd",
-  "repository": { "type": "git", "url": "git+https://github.com/walidch83/contextmd.git" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/walidch83/contextmd.git"
+  },
   "type": "module",
-  "bin": { "contextmd": "bin/contextmd.js" },
-  "exports": { ".": "./dist/index.js" },
-  "files": ["dist", "bin", "README.md"],
+  "bin": {
+    "contextmd": "bin/contextmd.js"
+  },
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "bin",
+    "README.md"
+  ],
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
@@ -29,5 +51,7 @@
     "tsup": "^8.1.0",
     "typescript": "^5.5.0"
   },
-  "engines": { "node": ">=18.0.0" }
+  "engines": {
+    "node": ">=18.0.0"
+  }
 }
