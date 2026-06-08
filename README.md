@@ -139,7 +139,7 @@ Solo $9/mo · Team $19/mo · Studio $29/mo
 Issues, PRs, and feedback welcome.
 
 ```bash
-git clone https://github.com/walidch/contextmd
+git clone https://github.com/walidch83/contextmd
 cd contextmd
 npm install
 npm run dev

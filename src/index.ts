@@ -1,5 +1,5 @@
 import { program } from 'commander'
-import { writeFileSync, existsSync, mkdirSync } from 'fs'
+import { writeFileSync, readFileSync, existsSync, mkdirSync } from 'fs'
 import { join, dirname } from 'path'
 import { createInterface } from 'readline'
 import { scanRepo } from './scanner/index.js'
@@ -24,6 +24,49 @@ function write(filePath: string, content: string, overwrite = false) {
 
 function lineCount(content: string) {
   return content.split('\n').length
+}
+
+function prompt(question: string): Promise<string> {
+  const rl = createInterface({ input: process.stdin, output: process.stdout })
+  return new Promise(resolve => {
+    rl.question(question, answer => {
+      rl.close()
+      resolve(answer.trim())
+    })
+  })
+}
+
+async function confirmOverwrite(
+  filePath: string,
+  newContent: string,
+  chalk: Awaited<typeof import('chalk')>['default']
+): Promise<boolean> {
+  if (!existsSync(filePath)) return true
+
+  const existing = readFileSync(filePath, 'utf-8')
+  if (existing === newContent) {
+    const name = filePath.split('/').pop()
+    console.log(`  ${chalk.dim('–')}  ${name} — already up to date`)
+    return false
+  }
+
+  const oldLines = existing.split('\n').length
+  const newLines = newContent.split('\n').length
+  const oldSections = existing.match(/^## .+/gm)?.map(s => s.slice(3)) ?? []
+  const newSections = newContent.match(/^## .+/gm)?.map(s => s.slice(3)) ?? []
+  const added   = newSections.filter(s => !oldSections.includes(s))
+  const removed = oldSections.filter(s => !newSections.includes(s))
+  const name = filePath.split('/').pop()
+
+  console.log()
+  console.log(`  ${chalk.bold(name)}`)
+  console.log(`  ${chalk.dim('Lines:')}    ${oldLines} → ${newLines}`)
+  console.log(`  ${chalk.dim('Sections:')} ${newSections.join(', ')}`)
+  if (added.length)   console.log(`  ${chalk.green('+')} ${added.join(', ')}`)
+  if (removed.length) console.log(`  ${chalk.red('–')} ${removed.join(', ')}`)
+
+  const answer = await prompt(`\n  Overwrite? [y/N] `)
+  return answer.toLowerCase() === 'y'
 }
 
 async function promptSubscribe() {
@@ -136,35 +179,46 @@ program
   .option('--ruler', 'also sync .ruler/ files')
   .action(async (opts) => {
     const cwd = process.cwd()
-    const hasClaudeFile = existsSync(join(cwd, 'CLAUDE.md'))
-    const hasAgentsFile = existsSync(join(cwd, 'AGENTS.md'))
+    const claudePath = join(cwd, 'CLAUDE.md')
+    const agentsPath = join(cwd, 'AGENTS.md')
+    const hasClaudeFile = existsSync(claudePath)
+    const hasAgentsFile = existsSync(agentsPath)
 
     if (!hasClaudeFile && !hasAgentsFile) {
       console.log('No CLAUDE.md or AGENTS.md found. Run `contextmd init` first.')
       process.exit(1)
     }
 
-    console.log('Syncing...')
     const ctx = await scanRepo(cwd)
     const { default: chalk } = await import('chalk')
 
     if (hasClaudeFile) {
-      const content = generateClaude(ctx)
-      writeFileSync(join(cwd, 'CLAUDE.md'), content, 'utf-8')
-      console.log(`  ${chalk.green('✓')}  CLAUDE.md updated  ${chalk.dim(`(${lineCount(content)} lines)`)}`)
+      const newContent = generateClaude(ctx)
+      const confirmed = await confirmOverwrite(claudePath, newContent, chalk)
+      if (confirmed) {
+        writeFileSync(claudePath, newContent, 'utf-8')
+        console.log(`  ${chalk.green('✓')}  CLAUDE.md updated  ${chalk.dim(`(${lineCount(newContent)} lines)`)}`)
+      }
     }
 
     if (hasAgentsFile) {
-      const content = generateAgents(ctx)
-      writeFileSync(join(cwd, 'AGENTS.md'), content, 'utf-8')
-      console.log(`  ${chalk.green('✓')}  AGENTS.md updated  ${chalk.dim(`(${lineCount(content)} lines)`)}`)
+      const newContent = generateAgents(ctx)
+      const confirmed = await confirmOverwrite(agentsPath, newContent, chalk)
+      if (confirmed) {
+        writeFileSync(agentsPath, newContent, 'utf-8')
+        console.log(`  ${chalk.green('✓')}  AGENTS.md updated  ${chalk.dim(`(${lineCount(newContent)} lines)`)}`)
+      }
     }
 
     if (opts.ruler) {
       const rulerOutput = generateRulerFiles(ctx)
       for (const [relPath, content] of Object.entries(rulerOutput.files)) {
-        writeFileSync(join(cwd, relPath), content, 'utf-8')
-        console.log(`  ${chalk.green('✓')}  ${relPath} updated`)
+        const fullPath = join(cwd, relPath)
+        const confirmed = await confirmOverwrite(fullPath, content, chalk)
+        if (confirmed) {
+          writeFileSync(fullPath, content, 'utf-8')
+          console.log(`  ${chalk.green('✓')}  ${relPath} updated`)
+        }
       }
     }
   })
