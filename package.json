@@ -1,6 +1,6 @@
 {
-  "name": "contextmd",
-  "version": "0.1.1",
+  "name": "@raindogs/contextmd",
+  "version": "0.1.3",
   "description": "Generate and sync CLAUDE.md and AGENTS.md for any repo — npx contextmd and your AI assistant finally knows your project",
   "keywords": [
     "claude",
@@ -16,10 +16,10 @@
   ],
   "license": "MIT",
   "author": "Walid <walidch@gmail.com>",
-  "homepage": "https://github.com/walidch/contextmd",
+  "homepage": "https://github.com/walidch83/contextmd",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/walidch/contextmd.git"
+    "url": "git+https://github.com/walidch83/contextmd.git"
   },
   "type": "module",
   "bin": {
