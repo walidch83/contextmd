@@ -42,7 +42,8 @@ const RULES: Rule[] = [
   },
   {
     condition: s => s.database === 'supabase',
-    convention: 'Use the Supabase client from @/lib/supabase (or equivalent) — do not instantiate directly',
+    convention: 'Supabase client is configured in one place (e.g. src/supabase.js or @/lib/supabase) — import from there',
+    doNot: 'Do not call createClient() directly — use the shared Supabase client',
     inferredFrom: 'dep:@supabase/supabase-js',
   },
 

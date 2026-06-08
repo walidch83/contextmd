@@ -193,7 +193,7 @@ export function scanFilesystem(cwd: string, stack: StackInfo): DirectoryEntry[] 
 
   walk(cwd, 0)
 
-  // Sort: key entries first, then by depth (shorter paths first), then alphabetically
+  // Sort: key entries first, then shorter paths, then alphabetically
   entries.sort((a, b) => {
     if (a.isKey !== b.isKey) return a.isKey ? -1 : 1
     const aDepth = a.path.split('/').length
@@ -202,20 +202,36 @@ export function scanFilesystem(cwd: string, stack: StackInfo): DirectoryEntry[] 
     return a.path.localeCompare(b.path)
   })
 
-  // Deduplicate overlapping entries (e.g. don't show both src/components AND src/components/ui if both matched)
+  // Deduplicate overlapping entries
   const deduped: DirectoryEntry[] = []
   for (const entry of entries) {
     const isSubpathOfExisting = deduped.some(
       e => entry.path.startsWith(e.path + '/') && entry.path !== e.path
     )
-    // Keep sub-paths only if they're notable (ui subdir, supabase children, etc.)
     const isNotable = entry.path.includes('/ui') || entry.path === 'supabase' || entry.path.startsWith('.claude')
     if (!isSubpathOfExisting || isNotable) {
       deduped.push(entry)
     }
   }
 
-  // Cap at 12 entries for output — pick the most key ones
+  // If no directories were found, fall back to mapping key files in src/
+  const srcDir = join(cwd, 'src')
+  if (deduped.length === 0 && existsSync(srcDir)) {
+    try {
+      const srcFiles = readdirSync(srcDir)
+        .filter(f => !f.startsWith('.') && /\.(jsx?|tsx?)$/.test(f))
+        .sort()
+      for (const file of srcFiles) {
+        const purpose = inferFilePurpose(file)
+        if (purpose) {
+          deduped.push({ path: `src/${file}`, purpose, isKey: true })
+        }
+      }
+    } catch {
+      // non-fatal
+    }
+  }
+
   return deduped
     .filter(e => e.isKey)
     .slice(0, 12)
@@ -223,7 +239,32 @@ export function scanFilesystem(cwd: string, stack: StackInfo): DirectoryEntry[] 
     .slice(0, 12)
 }
 
-// ─── MCP server detection ────────────────────────────────────────────────────
+// Infer purpose of individual source files (fallback for flat src/ structures)
+function inferFilePurpose(filename: string): string | undefined {
+  const lower = filename.toLowerCase().replace(/\.(jsx?|tsx?)$/, '')
+  const map: Record<string, string> = {
+    main:         'Application entry point',
+    index:        'Application entry point',
+    app:          'Root application component',
+    router:       'Client-side routing',
+    routes:       'Route definitions',
+    supabase:     'Supabase client configuration',
+    auth:         'Authentication logic',
+    authgate:     'Authentication guard component',
+    login:        'Login component',
+    store:        'Application state store',
+    api:          'API utilities',
+    config:       'Application configuration',
+    theme:        'Theme and style tokens',
+    constants:    'App-wide constants',
+    utils:        'Utility functions',
+    helpers:      'Helper functions',
+    types:        'TypeScript type definitions',
+    hooks:        'Custom React hooks',
+    context:      'React context provider',
+  }
+  return map[lower]
+}
 
 export function detectMcpServers(cwd: string): string[] {
   const servers: string[] = []

@@ -122,17 +122,13 @@ function buildTestingSection(ctx: RepoContext): string[] {
 
 function buildGitSection(ctx: RepoContext): string[] {
   const { git } = ctx
-  const lines: string[] = []
 
-  if (!git.commitFormat && git.recentExamples.length === 0) return lines
+  if (!git.commitFormat) return []
 
-  lines.push('## Git', '')
+  const lines: string[] = ['## Git', '']
+  lines.push(`Commit format: \`${git.commitFormat}\``)
 
-  if (git.commitFormat) {
-    lines.push(`Commit format: \`${git.commitFormat}\``)
-  }
-
-  if (git.recentExamples.length > 0 && git.commitFormat) {
+  if (git.recentExamples.length > 0) {
     lines.push('')
     lines.push('Examples:')
     for (const ex of git.recentExamples.slice(0, 2)) {
